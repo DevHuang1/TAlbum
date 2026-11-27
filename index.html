@@ -38,10 +38,29 @@
       <button class="button button-primary" type="button" data-add hidden>
         <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add photos
       </button>
+      <button id="logout-button" class="button button-outline" type="button" hidden>Sign out</button>
     </div>
   </header>
 
   <main class="shell">
+    <section id="login-screen" class="login-screen" hidden aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="dialog-heading">
+          <h1 id="login-title">Sign in</h1>
+        </div>
+        <p class="login-subtitle">Enter your upload credentials to add or manage photos.</p>
+        <form id="login-form">
+          <label class="category-field">Username
+            <input id="login-username" type="text" name="username" required autocomplete="username">
+          </label>
+          <label class="category-field">Password
+            <input id="login-password" type="password" name="password" required autocomplete="current-password">
+          </label>
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <button id="login-submit" class="button button-primary login-submit" type="submit">Sign in</button>
+        </form>
+      </div>
+    </section>
     <section class="cover" aria-labelledby="cover-title">
       <div class="cover-copy">
         <p class="eyebrow cover-label">PHOTO JOURNAL</p>

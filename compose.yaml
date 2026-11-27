@@ -22,6 +22,8 @@ services:
       BIND_HOST: "0.0.0.0"
       ALBUM_DOMAIN: ${ALBUM_DOMAIN:?Set ALBUM_DOMAIN in .env}
       UPLOAD_DOMAIN: ${UPLOAD_DOMAIN:?Set UPLOAD_DOMAIN in .env}
+      UPLOAD_USER: ${UPLOAD_USER:-owner}
+      UPLOAD_PASSWORD: ${UPLOAD_PASSWORD:?Set UPLOAD_PASSWORD in .env}
       PGHOST: db
       PGDATABASE: fieldnotes
       PGUSER: fieldnotes
@@ -53,10 +55,6 @@ services:
     environment:
       ALBUM_DOMAIN: ${ALBUM_DOMAIN:?Set ALBUM_DOMAIN in .env}
       UPLOAD_DOMAIN: ${UPLOAD_DOMAIN:?Set UPLOAD_DOMAIN in .env}
-      ALBUM_USER: ${ALBUM_USER:?Set ALBUM_USER in .env}
-      ALBUM_PASSWORD_HASH: ${ALBUM_PASSWORD_HASH:?Set ALBUM_PASSWORD_HASH in .env}
-      UPLOAD_USER: ${UPLOAD_USER:?Set UPLOAD_USER in .env}
-      UPLOAD_PASSWORD_HASH: ${UPLOAD_PASSWORD_HASH:?Set UPLOAD_PASSWORD_HASH in .env}
     depends_on:
       app:
         condition: service_healthy

@@ -38,6 +38,15 @@ const collectionDialog = get("collection-dialog");
 const collectionForm = get("collection-form");
 const collectionNameInput = get("collection-name");
 const collectionSubmit = get("collection-submit");
+const loginScreen = get("login-screen");
+const loginForm = get("login-form");
+const loginUsername = get("login-username");
+const loginPassword = get("login-password");
+const loginError = get("login-error");
+const loginSubmit = get("login-submit");
+const logoutButton = get("logout-button");
+const coverSection = document.querySelector(".cover");
+const collectionSection = get("collection");
 const pageParams = new URLSearchParams(location.search);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const easing = "cubic-bezier(.22, 1, .36, 1)";
@@ -638,29 +647,7 @@ dropZone.addEventListener("drop", event => {
 addForm.addEventListener("submit", saveUpload);
 importButton.addEventListener("click", importBrowserPhotos);
 
-updateCollectionOptions();
-positionIndicator();
-requestAnimationFrame(() => filters.classList.add("is-ready"));
-new ResizeObserver(positionIndicator).observe(filters);
-renderGallery();
-const configReady = (location.protocol === "file:" ?
-  Promise.resolve({ canUpload: true, browserOnly: true }) : api("/api/config"))
-  .then(settings => {
-    config = settings;
-    addButton.hidden = !settings.canUpload;
-    if (settings.browserOnly) get("storage-description").textContent = "Photos are saved in this browser.";
-    if (settings.albumUrl) {
-      get("album-link").href = settings.albumUrl;
-      get("album-link").hidden = false;
-      document.querySelector(".cover").hidden = true;
-      document.title = "Upload photos — Field Notes";
-      setScope("mine");
-    }
-  })
-  .catch(() => {});
-
-const photosReady = configReady.then(async () => {
-  if (!config) return;
+async function loadAlbumData() {
   if (config.browserOnly) {
     const [records, storedCollections] = await Promise.all([
       useAlbumStore("photos", "readonly", store => store.getAll()),
@@ -681,11 +668,86 @@ const photosReady = configReady.then(async () => {
   }
   updateCollectionOptions();
   renderGallery(false);
+}
+
+function applyAuthView() {
+  const locked = Boolean(config?.requiresAuth && !config.authenticated);
+  loginScreen.hidden = !locked;
+  collectionSection.hidden = locked;
+  coverSection.hidden = locked || Boolean(config?.albumUrl);
+  addButton.hidden = locked || !config?.canUpload;
+  logoutButton.hidden = locked || !config?.requiresAuth;
+  if (locked) {
+    loginError.hidden = true;
+    loginPassword.value = "";
+    loginUsername.focus();
+  }
+}
+
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  loginError.hidden = true;
+  loginSubmit.disabled = true;
+  loginSubmit.textContent = "Signing in…";
+  try {
+    await api("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: loginUsername.value, password: loginPassword.value }),
+    });
+    config.authenticated = true;
+    applyAuthView();
+    await loadAlbumData();
+    if (pageParams.get("new-collection") === "1") openCollectionEditor();
+    else if (pageParams.get("add") === "1") openUpload();
+  } catch (error) {
+    loginError.textContent = error.message;
+    loginError.hidden = false;
+  } finally {
+    loginSubmit.disabled = false;
+    loginSubmit.textContent = "Sign in";
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  try {
+    await api("/api/logout", { method: "POST" });
+  } catch {}
+  config.authenticated = false;
+  if (addDialog.open) addDialog.close();
+  if (collectionDialog.open) collectionDialog.close();
+  if (viewer.open) viewer.close();
+  applyAuthView();
+});
+
+updateCollectionOptions();
+positionIndicator();
+requestAnimationFrame(() => filters.classList.add("is-ready"));
+new ResizeObserver(positionIndicator).observe(filters);
+renderGallery();
+const configReady = (location.protocol === "file:" ?
+  Promise.resolve({ canUpload: true, browserOnly: true }) : api("/api/config"))
+  .then(settings => {
+    config = settings;
+    if (settings.browserOnly) get("storage-description").textContent = "Photos are saved in this browser.";
+    if (settings.albumUrl) {
+      get("album-link").href = settings.albumUrl;
+      get("album-link").hidden = false;
+      document.title = "Upload photos — Field Notes";
+      setScope("mine");
+    }
+    applyAuthView();
+  })
+  .catch(() => {});
+
+const photosReady = configReady.then(async () => {
+  if (!config || (config.requiresAuth && !config.authenticated)) return;
+  await loadAlbumData();
 }).catch(() => notify("Saved photos are unavailable. Try reloading the album."));
 
 if (pageParams.has("add") || pageParams.has("new-collection")) {
   configReady.then(() => {
-    if (!config?.canUpload) return;
+    if (!config?.canUpload || (config.requiresAuth && !config.authenticated)) return;
     if (pageParams.get("new-collection") === "1") openCollectionEditor();
     else if (pageParams.get("add") === "1") openUpload();
   });

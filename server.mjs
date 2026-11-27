@@ -1,3 +1,4 @@
+import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { basename, extname } from "node:path";
@@ -8,6 +9,11 @@ const port = Number(process.env.PORT || 8765);
 const albumDomain = process.env.ALBUM_DOMAIN?.toLowerCase();
 const uploadDomain = process.env.UPLOAD_DOMAIN?.toLowerCase();
 const hosted = Boolean(albumDomain || uploadDomain);
+const uploadUser = process.env.UPLOAD_USER || "owner";
+const uploadPassword = process.env.UPLOAD_PASSWORD || "";
+const sessionKey = uploadPassword ? scryptSync(uploadPassword, "fieldnotes-session-v1", 32) : null;
+const sessionCookieName = "fieldnotes_session";
+const sessionTtlSeconds = 30 * 24 * 60 * 60;
 const hostnamePattern = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9][a-z0-9-]{0,62}$/;
 if (hosted && (!hostnamePattern.test(albumDomain ?? "") ||
     !hostnamePattern.test(uploadDomain ?? "") || albumDomain === uploadDomain)) {
@@ -101,6 +107,66 @@ function send(response, status, contentType, body, head = false) {
 
 function json(response, status, data, head = false) {
   send(response, status, "application/json; charset=utf-8", JSON.stringify(data), head);
+}
+
+function hashEqual(left, right) {
+  const leftDigest = createHash("sha256").update(left).digest();
+  const rightDigest = createHash("sha256").update(right).digest();
+  return timingSafeEqual(leftDigest, rightDigest);
+}
+
+function readCookie(request, name) {
+  const header = request.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    if (part.slice(0, eq).trim() === name) return part.slice(eq + 1).trim();
+  }
+  return undefined;
+}
+
+function createSessionToken() {
+  const expiresAt = Date.now() + sessionTtlSeconds * 1000;
+  const sig = createHmac("sha256", sessionKey).update(String(expiresAt)).digest("base64url");
+  return `${expiresAt}.${sig}`;
+}
+
+function isAuthenticated(request) {
+  if (!sessionKey) return false;
+  const token = readCookie(request, sessionCookieName);
+  if (!token) return false;
+  const dot = token.indexOf(".");
+  if (dot <= 0) return false;
+  const expiresAt = Number(token.slice(0, dot));
+  const sig = token.slice(dot + 1);
+  if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) return false;
+  const expected = createHmac("sha256", sessionKey).update(String(expiresAt)).digest("base64url");
+  return hashEqual(sig, expected);
+}
+
+function setSessionCookie(response, value, maxAge) {
+  const attrs = [
+    `${sessionCookieName}=${value}`,
+    "HttpOnly",
+    "SameSite=Lax",
+    "Path=/",
+    `Max-Age=${maxAge}`,
+  ];
+  if (hosted) attrs.push("Secure");
+  response.setHeader("Set-Cookie", attrs.join("; "));
+}
+
+async function readJson(request, limit = 4096) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers["content-type"] ?? "")) {
+    throw new HttpError(415, "Send JSON data.");
+  }
+  const body = await readBody(request, limit, "The request body is too large.");
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new HttpError(400, "The request body could not be read.");
+  }
 }
 
 function identifyImage(bytes) {
@@ -247,6 +313,8 @@ async function route(request, response) {
   const head = method === "HEAD";
   const read = head || method === "GET";
   const canUpload = !hosted || host === uploadDomain;
+  const requiresAuth = canUpload && hosted && Boolean(sessionKey);
+  const authenticated = !requiresAuth || isAuthenticated(request);
   const origin = (hosted ? "https://" : "http://") + host;
 
   if (!read) {
@@ -262,13 +330,41 @@ async function route(request, response) {
     return;
   }
 
+  if (pathname === "/api/login" && method === "POST") {
+    const data = await readJson(request);
+    const user = typeof data?.username === "string" ? data.username : "";
+    const pass = typeof data?.password === "string" ? data.password : "";
+    if (!requiresAuth) {
+      json(response, 200, { authenticated: true });
+      return;
+    }
+    if (!user || !pass || !hashEqual(user, uploadUser) || !hashEqual(pass, uploadPassword)) {
+      throw new HttpError(401, "Incorrect username or password.");
+    }
+    setSessionCookie(response, createSessionToken(), sessionTtlSeconds);
+    json(response, 200, { authenticated: true });
+    return;
+  }
+
+  if (pathname === "/api/logout" && method === "POST") {
+    setSessionCookie(response, "", 0);
+    json(response, 200, { authenticated: false });
+    return;
+  }
+
   if (pathname === "/api/config" && read) {
     json(response, 200, {
       canUpload,
+      requiresAuth,
+      authenticated,
       uploadUrl: canUpload ? null : "https://" + uploadDomain + "/?add=1",
       albumUrl: hosted && canUpload ? "https://" + albumDomain + "/" : null,
     }, head);
     return;
+  }
+
+  if (!read && requiresAuth && !authenticated) {
+    throw new HttpError(401, "Sign in to make changes.");
   }
 
   if (pathname === "/api/photos") {

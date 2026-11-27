@@ -305,6 +305,13 @@ dialog[open]::backdrop { animation: scrim-in .22s ease-out both; }
 #upload-submit { width: 100%; }
 .button-import { width: 100%; margin-top: .45rem; border-color: var(--line); background: transparent; }
 .button-import:hover:not(:disabled) { background: #eee6d5; }
+.login-screen { display: grid; place-items: center; padding-block: clamp(2.5rem, 10vh, 6rem); }
+.login-screen[hidden] { display: none; }
+.login-card { width: min(26rem, 100%); padding: 1.6rem; border: 1px solid var(--line); border-radius: 1rem; background: #fbfaf4; box-shadow: 0 20px 60px #152a2414; }
+.login-card h1 { font-size: 2.55rem; line-height: 1; }
+.login-subtitle { color: var(--muted); font-size: .95rem; margin-bottom: .35rem; }
+.login-card input { width: 100%; padding: .55rem .7rem; border: 1px solid #bdc5b5; border-radius: .5rem; font-size: 1rem; background: #fffdf7; }
+.login-submit { width: 100%; margin-top: 1.15rem; }
 @media (max-width: 22rem) {
   .main-nav { flex-wrap: wrap; }
 }
