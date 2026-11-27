@@ -1,0 +1,77 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fieldnotes
+      POSTGRES_USER: fieldnotes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "fieldnotes", "-d", "fieldnotes"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      BIND_HOST: "0.0.0.0"
+      ALBUM_DOMAIN: ${ALBUM_DOMAIN:?Set ALBUM_DOMAIN in .env}
+      UPLOAD_DOMAIN: ${UPLOAD_DOMAIN:?Set UPLOAD_DOMAIN in .env}
+      PGHOST: db
+      PGDATABASE: fieldnotes
+      PGUSER: fieldnotes
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [frontend, data]
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          require("node:http").get({hostname:"127.0.0.1",port:8765,path:"/healthz",headers:{Host:process.env.ALBUM_DOMAIN}},
+          res=>process.exit(res.statusCode===200?0:1)).on("error",()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    stop_grace_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ALBUM_DOMAIN: ${ALBUM_DOMAIN:?Set ALBUM_DOMAIN in .env}
+      UPLOAD_DOMAIN: ${UPLOAD_DOMAIN:?Set UPLOAD_DOMAIN in .env}
+      ALBUM_USER: ${ALBUM_USER:?Set ALBUM_USER in .env}
+      ALBUM_PASSWORD_HASH: ${ALBUM_PASSWORD_HASH:?Set ALBUM_PASSWORD_HASH in .env}
+      UPLOAD_USER: ${UPLOAD_USER:?Set UPLOAD_USER in .env}
+      UPLOAD_PASSWORD_HASH: ${UPLOAD_PASSWORD_HASH:?Set UPLOAD_PASSWORD_HASH in .env}
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [frontend]
+
+networks:
+  frontend:
+  data:
+    internal: true
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,23 @@
+(album_proxy) {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8765 {
+		header_up -Authorization
+	}
+}
+
+{$ALBUM_DOMAIN} {
+	basic_auth {
+		{$ALBUM_USER} {$ALBUM_PASSWORD_HASH}
+	}
+	import album_proxy
+}
+
+{$UPLOAD_DOMAIN} {
+	basic_auth {
+		{$UPLOAD_USER} {$UPLOAD_PASSWORD_HASH}
+	}
+	request_body {
+		max_size 54MB
+	}
+	import album_proxy
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Field Notes, a local photo album for the moments you want to keep.">
+  <meta name="theme-color" content="#f5f0e5">
+  <title>Field Notes — Photo Album</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e382d'/%3E%3Cpath d='M7 23V9h18v14H7zm0-2 6-6 4 4 3-3 5 5' fill='none' stroke='%23dce8a9' stroke-width='1.6' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='13' r='1' fill='%23dce8a9'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="album.js"></script>
+</head>
+<body id="top">
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-brand" viewBox="0 0 24 24"><path d="M4 18.5h16V5.5H4z"/><path d="m4 16 5-5 3.5 3.5 2.5-2.5 5 5"/><circle cx="15.5" cy="9" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="5.8"/><path d="m15 15 4.2 4.2"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#collection">Skip to photos</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="#top" class="wordmark" aria-label="Field Notes home">
+        <span class="brand-icon"><svg class="icon" aria-hidden="true"><use href="#i-brand"></use></svg></span>
+        Field Notes
+      </a>
+      <nav class="main-nav" aria-label="Album">
+        <a href="#collection" data-scope="all" aria-current="true">Collection</a>
+        <a href="#collection" data-scope="mine">My photos</a>
+        <a id="album-link" hidden>Back to album</a>
+      </nav>
+      <button class="button button-primary" type="button" data-add hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Add photos
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="cover" aria-labelledby="cover-title">
+      <div class="cover-copy">
+        <p class="eyebrow cover-label">PHOTO JOURNAL</p>
+        <h1 id="cover-title">Life,<br> <em>in frames.</em></h1>
+        <p class="cover-description">Faraway places, familiar corners, and the moments worth keeping.</p>
+        <div class="filmstrip" role="group" aria-label="Choose a cover photo">
+          <button type="button" data-cover-id="forest" aria-label="Choose Where the water stills" aria-pressed="true"><img src="assets/forest.jpg" alt=""></button>
+          <button type="button" data-cover-id="lakeside" aria-label="Choose An afternoon on the lake" aria-pressed="false"><img src="assets/lakeside.jpg" alt=""></button>
+          <button type="button" data-cover-id="city" aria-label="Choose City after hours" aria-pressed="false"><img src="assets/city.jpg" alt=""></button>
+          <button type="button" data-cover-id="coffee" aria-label="Choose Coffee for three" aria-pressed="false"><img src="assets/coffee.jpg" alt=""></button>
+        </div>
+      </div>
+      <button class="cover-photo" id="cover-photo" type="button" aria-label="Open cover photo, Where the water stills">
+        <span class="cover-mat"><img src="assets/forest.jpg" alt="Evergreens reflected in a still, narrow lake between mountains" fetchpriority="high"></span>
+        <span class="cover-caption">
+          <span><strong id="cover-photo-title" aria-live="polite">Where the water stills</strong><small id="cover-photo-category">Outdoors</small></span>
+          <span class="cover-expand"><svg class="icon" aria-hidden="true"><use href="#i-expand"></use></svg></span>
+        </span>
+      </button>
+    </section>
+
+    <section class="collection" id="collection" aria-labelledby="collection-title">
+      <div class="section-heading">
+        <h2 id="collection-title" tabindex="-1">The collection</h2>
+        <p id="photo-count" class="photo-count" role="status"></p>
+      </div>
+      <div class="collection-controls">
+        <div class="filters" role="group" aria-label="Photo category">
+          <span class="filter-indicator" aria-hidden="true"></span>
+          <button type="button" data-category="" aria-pressed="true">All photos</button>
+          <button type="button" data-category="Outdoors" aria-pressed="false">Outdoors</button>
+          <button type="button" data-category="City" aria-pressed="false">City</button>
+          <button type="button" data-category="Everyday" aria-pressed="false">Everyday</button>
+        </div>
+        <div id="my-collections" class="my-collections" hidden>
+          <select id="collection-filter" class="album-select" aria-label="Filter by collection">
+            <option value="">All my photos</option>
+          </select>
+          <button id="new-collection" class="button button-outline" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> New collection
+          </button>
+        </div>
+        <label class="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="search" type="search" aria-label="Search photos" placeholder="Search photos" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      </div>
+      <div id="gallery" class="gallery"></div>
+      <div id="empty" class="empty" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-brand"></use></svg>
+        <h3 id="empty-title"></h3>
+        <p id="empty-message"></p>
+        <button id="empty-action" class="button button-primary" type="button"></button>
+      </div>
+      <noscript><p>Turn on JavaScript to browse and add photos.</p></noscript>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span>Field Notes</span>
+    <span>Sample photography from Unsplash</span>
+  </footer>
+
+  <template id="card-template">
+    <button class="photo-card" type="button">
+      <span class="card-image">
+        <img alt="" decoding="async">
+        <span class="card-expand"><svg class="icon" aria-hidden="true"><use href="#i-expand"></use></svg></span>
+      </span>
+      <span class="card-caption">
+        <span class="card-title"></span>
+        <span class="card-category"></span>
+      </span>
+    </button>
+  </template>
+
+  <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-top">
+      <span id="viewer-position" aria-live="polite"></span>
+      <button type="button" class="icon-button viewer-control" data-close aria-label="Close photo" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="viewer-stage">
+      <button type="button" class="icon-button viewer-control" id="previous" aria-label="Previous photo">
+        <svg class="icon" aria-hidden="true"><use href="#i-prev"></use></svg>
+      </button>
+      <div class="viewer-frame"><img id="viewer-image" alt=""></div>
+      <button type="button" class="icon-button viewer-control" id="next" aria-label="Next photo">
+        <svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg>
+      </button>
+    </div>
+    <div class="viewer-caption">
+      <div><h2 id="viewer-title"></h2><p id="viewer-category"></p></div>
+      <button type="button" class="text-button" id="remove-photo" hidden>Remove photo</button>
+    </div>
+  </dialog>
+
+  <dialog class="add-dialog" id="add-dialog" aria-labelledby="add-title">
+    <div class="dialog-heading">
+      <h2 id="add-title">Add photos</h2>
+      <button type="button" class="icon-button" data-close aria-label="Close upload" autofocus>
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <form id="add-form">
+      <div class="drop-zone" id="drop-zone">
+        <svg class="icon drop-icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+        <p id="file-summary">Drop your photos here</p>
+        <label class="file-chooser">
+          <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple>
+          <span id="file-chooser-label">Choose files</span>
+        </label>
+      </div>
+      <div class="category-field">
+        <div class="field-heading">
+          <label for="upload-category">Collection</label>
+          <button id="new-upload-collection" class="collection-link" type="button">New collection</button>
+        </div>
+        <select id="upload-category" class="album-select">
+          <option value="Everyday">Everyday</option>
+          <option value="Outdoors">Outdoors</option>
+          <option value="City">City</option>
+        </select>
+      </div>
+      <p id="upload-error" class="error" role="alert" hidden></p>
+      <p class="storage-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> <span id="storage-description">Photos are saved to this album.</span></p>
+      <button id="upload-submit" class="button button-primary" type="submit" disabled>Add photos</button>
+      <button id="import-browser-photos" class="button button-import" type="button" hidden>Import photos from this browser</button>
+    </form>
+  </dialog>
+
+  <dialog class="add-dialog" id="collection-dialog" aria-labelledby="new-collection-title">
+    <div class="dialog-heading">
+      <h2 id="new-collection-title">New collection</h2>
+      <button type="button" class="icon-button" data-close aria-label="Close new collection">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <form id="collection-form">
+      <label class="category-field">Collection name
+        <input id="collection-name" type="text" required autocomplete="off" autofocus>
+      </label>
+      <p id="collection-error" class="error" role="alert" hidden></p>
+      <button id="collection-submit" class="button button-primary" type="submit">Create collection</button>
+    </form>
+  </dialog>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+</body>
+</html>
